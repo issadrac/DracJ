@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>DracJ Music Player</title>
+
+    <style>
+        /* =====================================================
+           GLOBAL STYLES
+        ===================================================== */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            color-scheme: dark;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #121212;
+            color: #ffffff;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 9px 14px;
+            background: #ff2d2d;
+            color: #ffffff;
+            font-weight: bold;
+            cursor: pointer;
+            transition:
+                background-color 0.2s,
+                transform 0.2s;
+        }
+
+        button:hover {
+            background: #d90000;
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        input,
+        select {
+            width: 100%;
+            min-width: 0;
+            border: 1px solid #444444;
+            border-radius: 8px;
+            padding: 10px 12px;
+            background: #282828;
+            color: #ffffff;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #ff2d2d;
+            box-shadow: 0 0 0 2px rgba(255, 45, 45, 0.2);
+        }
+
+        input::placeholder {
+            color: #a5a5a5;
+        }
+
+        select {
+            cursor: pointer;
+        }
+
+        h1,
+        h2,
+        p {
+            margin-top: 0;
+        }
+
+
+        /* =====================================================
+           MAIN PAGE
+        ===================================================== */
+
+        .pageColumn {
+            width: min(1400px, 94%);
+            margin: 0 auto;
+            padding: 24px 0 50px;
+        }
+
+        .title {
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .title h1 {
+            margin: 0;
+            color: #ff2d2d;
+            font-size: clamp(32px, 5vw, 50px);
+            letter-spacing: 1px;
+        }
+
+
+        /* =====================================================
+           TOP SECTION
+        ===================================================== */
+
+        .topthreebox {
+            display: grid;
+            grid-template-columns: minmax(440px, 1fr) minmax(400px, 1fr);
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .leftPanel {
+            display: grid;
+            grid-template-columns: minmax(180px, 0.75fr) minmax(240px, 1.25fr);
+            gap: 20px;
+            min-width: 0;
+        }
+
+        .playlistSidebar,
+        .songSideBar,
+        .player,
+        .searchbar {
+            min-width: 0;
+            background: #181818;
+            border: 1px solid #282828;
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .playlistSidebar,
+        .songSideBar {
+            height: 520px;
+        }
+
+        .playlistSidebar h2,
+        .songSideBar h2,
+        .searchbar h2 {
+            margin-bottom: 16px;
+        }
+
+
+        /* =====================================================
+           PLAYLIST CREATION AND SELECTION
+        ===================================================== */
+
+        .playlist-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-bottom: 16px;
+        }
+
+        .scrollingResults {
+            max-height: calc(100% - 70px);
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .scrollingResults::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scrollingResults::-webkit-scrollbar-thumb {
+            border-radius: 8px;
+            background: #454545;
+        }
+
+        #playlistList > div {
+            gap: 8px;
+            border: none !important;
+            border-radius: 8px;
+            padding: 10px !important;
+            background: #282828;
+            transition: background-color 0.2s;
+        }
+
+        #playlistList > div:hover {
+            background: #353535;
+        }
+
+        #playlistList > div span {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #playlistList .secondary-btn {
+            flex-shrink: 0;
+            padding: 6px 9px;
+            background: transparent;
+        }
+
+
+        /* =====================================================
+           CURRENT PLAYLIST
+        ===================================================== */
+
+        .playlistTitle {
+            margin-bottom: 12px;
+            border-radius: 8px;
+            padding: 10px 12px;
+            background: #282828;
+        }
+
+        .playlistTitle h2 {
+            margin: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #playlist {
+            margin: 0;
+            padding: 0;
+        }
+
+        .playlist-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px !important;
+        }
+
+        #playlist li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            padding: 10px;
+            list-style: none;
+            background: #282828;
+        }
+
+        #playlist li img {
+            width: 58px;
+            height: 58px;
+            flex-shrink: 0;
+            border-radius: 6px;
+            object-fit: cover;
+        }
+
+        /*
+          This matches the class created inside app.js.
+        */
+        .playlist-item-text {
+            display: flex;
+            flex: 1;
+            min-width: 0;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .playlist-item-title {
+            display: block;
+            overflow: hidden;
+            font-size: 14px;
+            font-weight: bold;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .button-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .button-row button {
+            padding: 7px 11px;
+            font-size: 13px;
+        }
+
+        .secondary-btn {
+            background: #454545;
+        }
+
+        .secondary-btn:hover {
+            background: #595959;
+        }
+
+        .empty-state {
+            color: #aaaaaa;
+        }
+
+
+        /* =====================================================
+           YOUTUBE PLAYER
+        ===================================================== */
+
+        .player {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            min-height: 0;
+            padding: 0;
+            overflow: hidden;
+            border-radius: 16px;
+            background: #000000;
+        }
+
+        #player {
+            width: 100%;
+            height: 100%;
+        }
+
+        #player iframe {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+
+        /* =====================================================
+           SEARCH SECTION
+        ===================================================== */
+
+        .searchSection {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .searchbar {
+            width: 100%;
+        }
+
+        #searchForm {
+            display: flex;
+            gap: 10px;
+        }
+
+        #searchForm input {
+            flex: 1;
+        }
+
+        #resultsCard {
+            width: 100%;
+            padding-top: 20px;
+        }
+
+        #results {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fill,
+                minmax(170px, 1fr)
+            );
+            gap: 18px;
+        }
+
+        .result-card {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 12px;
+            background: #282828;
+            transition:
+                background-color 0.2s,
+                transform 0.2s;
+        }
+
+        .result-card:hover {
+            background: #333333;
+            transform: translateY(-4px);
+        }
+
+        .result-card img {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+
+        .result-content {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            padding: 12px;
+        }
+
+        .result-title {
+            display: -webkit-box;
+            min-height: 40px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            font-size: 14px;
+            font-weight: bold;
+            line-height: 20px;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+        }
+
+        .result-content .button-row {
+            margin-top: auto;
+        }
+
+
+        /* =====================================================
+           RESPONSIVE DESIGN
+        ===================================================== */
+
+        @media (max-width: 1050px) {
+            .topthreebox {
+                grid-template-columns: 1fr;
+            }
+
+            .playlistSidebar,
+            .songSideBar {
+                height: 430px;
+            }
+
+            .player,
+            #player,
+            #player iframe {
+                min-height: auto;
+                aspect-ratio: 16 / 9;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .pageColumn {
+                width: 94%;
+                padding-top: 18px;
+            }
+
+            .leftPanel {
+                grid-template-columns: 1fr;
+            }
+
+            .playlistSidebar,
+            .songSideBar {
+                height: auto;
+                min-height: 320px;
+            }
+
+            .scrollingResults {
+                max-height: 320px;
+            }
+
+            #searchForm {
+                flex-direction: column;
+            }
+
+            #results {
+                grid-template-columns: repeat(
+                    2,
+                    minmax(0, 1fr)
+                );
+                gap: 12px;
+            }
+
+            .playlistSidebar,
+            .songSideBar,
+            .searchbar {
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            #results {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* =====================================================
+           TOP-RIGHT ACTIONS
+        ===================================================== */
+
+        .pageColumn {
+            position: relative;
+        }
+
+        .topActions {
+            position: absolute;
+            top: 24px;
+            right: 0;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .topActionButton {
+            padding: 9px 16px;
+            background: #282828;
+            border: 1px solid #444444;
+            color: #ffffff;
+        }
+
+        .topActionButton:hover {
+            background: #3a3a3a;
+            border-color: #ff2d2d;
+        }
+
+        .importControl {
+            position: relative;
+        }
+
+        .settingsControl {
+            position: relative;
+        }
+
+        .importDropdown {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            z-index: 100;
+            width: min(390px, calc(100vw - 30px));
+            border: 1px solid #4a4a4a;
+            border-radius: 14px;
+            padding: 18px;
+            color: #ffffff;
+            background-color: #202020;
+            opacity: 1;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+        }
+
+        .importDropdown[hidden] {
+            display: none;
+        }
+
+        .settingsDropdown {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            z-index: 110;
+            width: min(440px, calc(100vw - 30px));
+            max-height: min(760px, calc(100vh - 90px));
+            overflow-y: auto;
+            border: 1px solid #4a4a4a;
+            border-radius: 14px;
+            padding: 18px;
+            color: var(--text-color, #ffffff);
+            background: var(--panel-color, #202020);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+        }
+
+        .settingsDropdown[hidden] {
+            display: none;
+        }
+
+        .settingsHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .settingsHeader h2 {
+            margin: 0;
+            font-size: 21px;
+        }
+
+        .closeSettingsButton {
+            padding: 5px 9px;
+            background: transparent;
+            color: inherit;
+            font-size: 22px;
+            line-height: 1;
+        }
+
+        .settingsGroup {
+            margin: 0;
+            border: 0;
+            border-top: 1px solid #444444;
+            padding: 14px 0 4px;
+        }
+
+        .settingsGroup legend {
+            padding: 0 8px 0 0;
+            color: var(--accent-color, #ff2d2d);
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+
+        .settingRow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            min-height: 48px;
+        }
+
+        .settingRow > label:first-child,
+        .settingText {
+            flex: 1;
+            font-weight: bold;
+        }
+
+        .settingRow select {
+            width: 150px;
+            flex: 0 0 150px;
+        }
+
+        .settingRow input[type="range"] {
+            width: 130px;
+            padding: 0;
+            accent-color: var(--accent-color, #ff2d2d);
+        }
+
+        .volumeControl {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #volumeValue {
+            width: 35px;
+            color: #b3b3b3;
+            text-align: right;
+        }
+
+        .switch {
+            position: relative;
+            width: 46px;
+            height: 25px;
+            flex: 0 0 46px;
+        }
+
+        .switch input {
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+
+        .switchSlider {
+            position: absolute;
+            inset: 0;
+            border-radius: 999px;
+            background: #555555;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .switchSlider::before {
+            position: absolute;
+            bottom: 3px;
+            left: 3px;
+            width: 19px;
+            height: 19px;
+            border-radius: 50%;
+            background: #ffffff;
+            content: "";
+            transition: transform 0.2s;
+        }
+
+        .switch input:checked + .switchSlider {
+            background: var(--accent-color, #ff2d2d);
+        }
+
+        .switch input:checked + .switchSlider::before {
+            transform: translateX(21px);
+        }
+
+        .settingsActions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin-top: 8px;
+        }
+
+        .settingsActions button {
+            width: 100%;
+        }
+
+        .dangerButton {
+            grid-column: 1 / -1;
+            border: 1px solid #d74747;
+            background: transparent;
+            color: #ff7777;
+        }
+
+        .dangerButton:hover {
+            background: #8e2020;
+            color: #ffffff;
+        }
+
+        .settingsMessage {
+            min-height: 18px;
+            margin: 10px 0 0;
+            color: #72dd8c;
+            font-size: 13px;
+        }
+
+        body.compact-playlists #playlist li {
+            gap: 8px;
+            margin-bottom: 6px;
+            padding: 6px 8px;
+        }
+
+        body.compact-playlists #playlist li img {
+            width: 42px;
+            height: 42px;
+        }
+
+        body.hide-thumbnails #playlist li img,
+        body.hide-thumbnails .result-card img {
+            display: none;
+        }
+
+        body.light-theme {
+            color-scheme: light;
+            --text-color: #171717;
+            --panel-color: #ffffff;
+            background: #f4f4f4;
+            color: #171717;
+        }
+
+        body.light-theme .playlistSidebar,
+        body.light-theme .songSideBar,
+        body.light-theme .searchbar,
+        body.light-theme .playlistTitle,
+        body.light-theme #playlist li,
+        body.light-theme #playlistList > div,
+        body.light-theme .result-card,
+        body.light-theme .topActionButton {
+            border-color: #d3d3d3;
+            background: #ffffff;
+            color: #171717;
+        }
+
+        body.light-theme input,
+        body.light-theme select {
+            border-color: #bcbcbc;
+            background: #f7f7f7;
+            color: #171717;
+        }
+
+        :root {
+            --accent-color: #ff2d2d;
+        }
+
+        .title h1,
+        .settingsGroup legend {
+            color: var(--accent-color);
+        }
+
+        button:not(.secondary-btn):not(.topActionButton):not(.closeSettingsButton):not(.dangerButton),
+        .switch input:checked + .switchSlider {
+            background: var(--accent-color);
+        }
+
+        .importDropdown h3 {
+            margin: 0 0 8px;
+            font-size: 18px;
+        }
+
+        .importDropdown > p {
+            margin: 0 0 15px;
+            color: #b3b3b3;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        #importPlaylistForm {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #importPlaylistForm input {
+            width: 100%;
+            background-color: #2c2c2c;
+        }
+
+        .importDropdownButtons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .importMessage {
+            display: none;
+            margin: 0;
+            color: #ff7373;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .importMessage.visible {
+            display: block;
+        }
+
+        .importMessage.success {
+            color: #72dd8c;
+        }
+
+        #importButton[aria-expanded="true"] {
+            border-color: #ff2d2d;
+            background: #3a3a3a;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.65;
+            transform: none;
+        }
+
+        @media (max-width: 650px) {
+            .topActions {
+                position: static;
+                justify-content: center;
+                margin-bottom: 16px;
+            }
+
+            .topActionButton {
+                flex: 1;
+                max-width: 160px;
+            }
+
+            .importControl {
+                flex: 1;
+                max-width: 160px;
+            }
+
+            .importControl > .topActionButton {
+                width: 100%;
+            }
+
+            .settingsControl {
+                flex: 1;
+                max-width: 160px;
+            }
+
+            .settingsControl > .topActionButton {
+                width: 100%;
+            }
+
+            .importDropdown {
+                position: fixed;
+                top: 75px;
+                right: 15px;
+                left: 15px;
+                width: auto;
+            }
+
+            .settingsDropdown {
+                position: fixed;
+                top: 75px;
+                right: 15px;
+                left: 15px;
+                width: auto;
+                max-height: calc(100vh - 90px);
+            }
+        }
+        /* DracJ refreshed interface */
+        :root {
+            --accent-color: #ff3b5c;
+            --accent-glow: rgba(255, 59, 92, 0.22);
+            --page-bg: #090a0f;
+            --surface: #12141c;
+            --surface-raised: #1a1d27;
+            --line: #292d39;
+            --muted: #9298aa;
+        }
+        html { background: var(--page-bg); }
+        body { background: radial-gradient(circle at 8% 0%, var(--accent-glow), transparent 32rem), radial-gradient(circle at 100% 5%, rgba(93, 67, 255, 0.12), transparent 28rem), var(--page-bg); color: #f7f8fb; }
+        .pageColumn { width: min(1480px, calc(100% - 40px)); padding-top: 26px; }
+        .title { display: block; margin-bottom: 30px; text-align: left; }
+        .title h1 { font-size: 26px; letter-spacing: -.04em; }
+        .topActions { top: 25px; }
+        .topActionButton { border: 1px solid var(--line); background: rgba(255,255,255,.05); }
+        .topActionButton:hover { border-color: var(--accent-color); }
+        .topthreebox { grid-template-columns: minmax(0, 1.5fr) minmax(310px, .85fr); gap: 18px; }
+        .leftPanel { display: contents; }
+        .playlistSidebar { grid-column: 2; grid-row: 1; }
+        .songSideBar { grid-column: 1; grid-row: 1; position: absolute; top: 0; left: 0; width: calc(60% - 9px); opacity: 0; pointer-events: none; }
+        .topthreebox { position: relative; }
+        .player { grid-column: 1; grid-row: 1; width: calc(60% - 9px); margin-top: 0; }
+        .playlistSidebar { margin-left: calc(60% + 9px); width: calc(40% - 9px); height: 100%; min-height: 520px; }
+        .topthreebox:after { content: ""; display: block; grid-column: 1; grid-row: 1; height: 100%; min-height: 520px; pointer-events: none; }
+        .player { z-index: 1; align-self: start; }
+        .playlistSidebar { z-index: 2; }
+        .playlistTitle { margin-top: 18px; border: 1px solid var(--line); background: var(--surface-raised); }
+        .playlistSidebar, .songSideBar, .player, .searchbar { border-color: var(--line); background: rgba(18,20,28,.92); box-shadow: 0 18px 45px rgba(0,0,0,.12); }
+        #playlistList > div, #playlist li, .result-card { border-color: transparent; background: var(--surface-raised); }
+        #playlistList > div:hover, #playlist li:hover, .result-card:hover { border-color: #3d4352; }
+        #playlistList > div[style*="background"] { border-color: rgba(255,59,92,.35) !important; background: rgba(255,59,92,.12) !important; }
+        .searchSection { margin-top: 18px; }
+        .searchbar { padding: 20px; }
+        .searchbar > h2 { margin-bottom: 4px; }
+        .searchbar:before { content: "Discover music"; display: block; margin-bottom: 4px; color: var(--accent-color); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+        .searchbar > h2 { font-size: 20px; }
+        .searchbar > h2:after { content: "  Search by artist, track, album, or mood."; color: var(--muted); font-size: 13px; font-weight: normal; }
+        button:not(.secondary-btn):not(.topActionButton):not(.closeSettingsButton):not(.dangerButton), .switch input:checked + .switchSlider { background: var(--accent-color); }
+        .title h1, .settingsGroup legend { color: var(--accent-color); }
+        body.light-theme { --page-bg: #eef0f5; --surface: #fff; --surface-raised: #f2f3f7; --line: #d9dce5; --muted: #667085; background: var(--page-bg); color: #151720; }
+        body.light-theme .playlistSidebar, body.light-theme .songSideBar, body.light-theme .searchbar, body.light-theme .playlistTitle, body.light-theme #playlist li, body.light-theme #playlistList > div, body.light-theme .result-card, body.light-theme .topActionButton { background: var(--surface); border-color: var(--line); color: #151720; }
+        @media (max-width: 1050px) { .leftPanel { display: grid; } .playlistSidebar { margin-left: 0; width: auto; min-height: 430px; } .player { width: 100%; } .topthreebox:after { display: none; } }
+        @media (max-width: 650px) { .pageColumn { width: 94%; padding-top: 18px; } .playlistSidebar { grid-column: auto; grid-row: auto; min-height: 320px; } .player { grid-column: auto; grid-row: auto; } .topthreebox { display: grid; } .playlistSidebar { margin-left: 0; width: auto; } .searchbar > h2:after { display: block; margin-top: 4px; } }
+        /* Restore the three-panel structure on wide screens while keeping the new visual system. */
+        .topthreebox { display: grid; grid-template-columns: minmax(440px, 1fr) minmax(400px, 1fr); }
+        .leftPanel { display: grid; grid-template-columns: minmax(180px, .75fr) minmax(240px, 1.25fr); gap: 20px; }
+        .playlistSidebar, .songSideBar, .player { position: static; width: auto; margin: 0; opacity: 1; pointer-events: auto; }
+        .playlistSidebar { grid-column: auto; grid-row: auto; min-height: 0; }
+        .songSideBar { grid-column: auto; grid-row: auto; }
+        .player { grid-column: auto; grid-row: auto; }
+        .topthreebox:after { display: none; }
+        @media (max-width: 1050px) { .topthreebox { grid-template-columns: 1fr; } .leftPanel { display: grid; } .playlistSidebar { min-height: 430px; } .player { width: 100%; } }
+
+        .importResultsOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.78);
+        }
+
+        .importResultsOverlay[hidden] {
+            display: none;
+        }
+
+        .importResultsPanel {
+            width: min(1050px, 100%);
+            height: min(850px, calc(100vh - 40px));
+            max-height: calc(100vh - 40px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #3a3a3a;
+            border-radius: 16px;
+            padding: 22px;
+            background: #181818;
+        }
+
+        .importResultsHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex: 0 0 auto;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .importResultsHeader h2 {
+            margin: 0;
+        }
+
+        .importResultsSummary {
+            flex: 0 0 auto;
+            margin-bottom: 16px;
+            color: #bdbdbd;
+        }
+
+        .importResultsList {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: grid;
+            gap: 10px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        .importResultRow {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 14px;
+            border: 1px solid #303030;
+            border-radius: 10px;
+            padding: 10px;
+            background: #222222;
+        }
+
+        .importResultTrack {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .importResultTrack img {
+            width: 58px;
+            height: 58px;
+            flex: 0 0 58px;
+            border-radius: 6px;
+            object-fit: cover;
+            background: #333333;
+        }
+
+        .importResultTrack div {
+            min-width: 0;
+        }
+
+        .importResultTrack strong,
+        .importResultTrack span {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .importResultTrack span {
+            margin-top: 4px;
+            color: #bdbdbd;
+            font-size: 13px;
+        }
+
+        .importResultArrow {
+            color: #ff2d2d;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .importResultStatus {
+            min-width: 92px;
+            text-align: center;
+            color: #ff7777;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .importResultStatus.matched {
+            color: #70d890;
+        }
+
+        .importResultActions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            grid-column: 1 / -1;
+            border-top: 1px solid #333333;
+            padding-top: 10px;
+        }
+
+        .importResultActions button {
+            padding: 6px 10px;
+        }
+
+        .importResultActions .acceptMatchButton {
+            background: #287a45;
+        }
+
+        .importResultActions .removeUnmatchedButton {
+            background: #444444;
+        }
+
+        .manualMatchInput {
+            flex: 1 1 220px;
+            min-width: 160px;
+            padding: 7px 9px;
+        }
+
+        .importResultsFooter {
+            display: flex;
+            flex: 0 0 auto;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+            background: #181818;
+            margin-top: 16px;
+            padding-top: 2px;
+        }
+
+        .reviewUnmatchedButton {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .importResultRow.reviewAccepted {
+            border-color: #3d8b59;
+            opacity: 0.7;
+        }
+
+        .importResultRow.reviewRejected {
+            border-color: #8b3d3d;
+        }
+
+        @media (max-width: 700px) {
+            .importResultRow { grid-template-columns: 1fr; }
+            .importResultArrow { display: none; }
+            .importResultStatus { text-align: left; }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="importResultsOverlay" class="importResultsOverlay" hidden>
+        <section class="importResultsPanel" role="dialog" aria-modal="true" aria-labelledby="importResultsTitle">
+            <div class="importResultsHeader">
+                <h2 id="importResultsTitle">Import Results</h2>
+                <button id="closeImportResultsButton" type="button" class="secondary-btn">Save &amp; Close</button>
+            </div>
+            <p id="importResultsSummary" class="importResultsSummary"></p>
+            <div id="importResultsList" class="importResultsList"></div>
+            <div class="importResultsFooter">
+                <button id="acceptAllMatchesButton" type="button" class="secondary-btn">Accept All Matches</button>
+                <button id="saveImportResultsButton" type="button">Save Accepted Matches</button>
+            </div>
+        </section>
+    </div>
+
+    <main class="pageColumn">
+        <nav class="topActions" aria-label="Application controls">
+            <div class="importControl">
+                <button
+                    id="importButton"
+                    type="button"
+                    class="topActionButton"
+                    aria-expanded="false"
+                    aria-controls="importDropdown"
+                >
+                Import</button>
+
+                <div id="importDropdown" class="importDropdown" hidden>
+                    <h3>Import Playlist</h3>
+
+                    <p>Paste a public YouTube or Spotify playlist link. Spotify imports do not require a client ID or sign-in.</p>
+
+                    <form id="importPlaylistForm">
+                        <input
+                            id="playlistUrlInput"
+                            type="text"
+                            placeholder="YouTube or Spotify playlist link"
+                            autocomplete="off"
+                        >
+
+                        <p id="importMessage" class="importMessage"></p>
+
+                        <div class="importDropdownButtons">
+                            <button id="cancelImportButton" type="button" class="secondary-btn">Cancel</button>
+                            <button id="confirmImportButton" type="submit">Import Playlist</button>
+                        </div>
+                        <button id="reviewUnmatchedButton" type="button" class="secondary-btn reviewUnmatchedButton" hidden></button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="settingsControl">
+                <button
+                    id="settingsButton"
+                    type="button"
+                    class="topActionButton"
+                    aria-expanded="false"
+                    aria-controls="settingsDropdown"
+                >Settings</button>
+
+                <div id="settingsDropdown" class="settingsDropdown" hidden>
+                    <div class="settingsHeader">
+                        <h2>Settings</h2>
+                        <button id="closeSettingsButton" class="closeSettingsButton" type="button" aria-label="Close settings">&times;</button>
+                    </div>
+
+                    <fieldset class="settingsGroup">
+                        <legend>Playback</legend>
+                        <div class="settingRow">
+                            <span class="settingText">Autoplay next song</span>
+                            <label class="switch">
+                                <input id="autoplaySetting" type="checkbox">
+                                <span class="switchSlider"></span>
+                            </label>
+                        </div>
+                        <div class="settingRow">
+                            <label for="repeatSetting">Repeat mode</label>
+                            <select id="repeatSetting">
+                                <option value="off">Off</option>
+                                <option value="playlist">Repeat playlist</option>
+                                <option value="song">Repeat current song</option>
+                            </select>
+                        </div>
+                        <div class="settingRow">
+                            <label for="volumeSetting">Default volume</label>
+                            <div class="volumeControl">
+                                <input id="volumeSetting" type="range" min="0" max="100" step="1">
+                                <span id="volumeValue">75%</span>
+                            </div>
+                        </div>
+                        <div class="settingRow">
+                            <label for="qualitySetting">Video quality</label>
+                            <select id="qualitySetting">
+                                <option value="auto">Auto</option>
+                                <option value="small">Low</option>
+                                <option value="medium">Medium</option>
+                                <option value="hd720">High</option>
+                            </select>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="settingsGroup">
+                        <legend>Appearance</legend>
+                        <div class="settingRow">
+                            <label for="themeSetting">Theme</label>
+                            <select id="themeSetting">
+                                <option value="dark">Dark</option>
+                                <option value="light">Light</option>
+                                <option value="system">System default</option>
+                            </select>
+                        </div>
+                        <div class="settingRow">
+                            <label for="accentSetting">Accent color</label>
+                            <select id="accentSetting">
+                                <option value="#ff2d2d">Red</option>
+                                <option value="#8b5cf6">Purple</option>
+                                <option value="#2684ff">Blue</option>
+                                <option value="#13a86b">Green</option>
+                                <option value="#ed8b00">Orange</option>
+                            </select>
+                        </div>
+                        <div class="settingRow">
+                            <span class="settingText">Compact playlist view</span>
+                            <label class="switch">
+                                <input id="compactSetting" type="checkbox">
+                                <span class="switchSlider"></span>
+                            </label>
+                        </div>
+                        <div class="settingRow">
+                            <span class="settingText">Show thumbnails</span>
+                            <label class="switch">
+                                <input id="thumbnailsSetting" type="checkbox">
+                                <span class="switchSlider"></span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="settingsGroup">
+                        <legend>Search and importing</legend>
+                        <div class="settingRow">
+                            <label for="resultsSetting">Number of search results</label>
+                            <select id="resultsSetting">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+                        <div class="settingRow">
+                            <label for="duplicatesSetting">Duplicate handling</label>
+                            <select id="duplicatesSetting">
+                                <option value="skip">Skip duplicates</option>
+                                <option value="allow">Allow duplicates</option>
+                            </select>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="settingsGroup">
+                        <legend>Data</legend>
+                        <div class="settingsActions">
+                            <button id="exportDataButton" type="button">Export playlists</button>
+                            <button id="importDataButton" type="button" class="secondary-btn">Import backup</button>
+                            <input id="backupFileInput" type="file" accept="application/json,.json" hidden>
+                            <button id="deleteDataButton" type="button" class="dangerButton">Delete all local data</button>
+                        </div>
+                        <p id="settingsMessage" class="settingsMessage" aria-live="polite"></p>
+                    </fieldset>
+                </div>
+            </div>
+        </nav>
+        <header class="title">
+            <h1>DracJ</h1>
+        </header>
+
+        <section class="topthreebox">
+            <div class="leftPanel">
+                <!-- Playlist selection -->
+                <aside class="playlistSidebar">
+                    <h2>Playlists</h2>
+
+                    <div class="playlist-controls">
+                        <input
+                            id="newPlaylistName"
+                            type="text"
+                            placeholder="New playlist name"
+                            autocomplete="off"
+                        >
+
+                        <button
+                            type="button"
+                            onclick="handleCreatePlaylist()"
+                        >
+                            Create Playlist
+                        </button>
+                    </div>
+
+                    <div class="scrollingResults">
+                        <div id="playlistList"></div>
+                    </div>
+                </aside>
+
+                <!-- Songs in selected playlist -->
+                <aside class="songSideBar">
+                    <div class="playlistTitle">
+                        <h2 id="playlistTitle">My Playlist</h2>
+                    </div>
+
+                    <div class="scrollingResults">
+                        <ul id="playlist"></ul>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- YouTube player -->
+            <section class="player" aria-label="Music player">
+                <div id="player"></div>
+            </section>
+        </section>
+
+        <!-- Search -->
+        <section class="searchSection">
+            <div class="searchbar">
+                <h2>Search</h2>
+
+                <form id="searchForm">
+                    <input
+                        id="searchInput"
+                        type="search"
+                        placeholder="Search for songs..."
+                        autocomplete="off"
+                        required
+                    >
+
+                    <button type="submit">Search</button>
+                </form>
+
+                <div
+                    class="results"
+                    id="resultsCard"
+                    style="display: none;"
+                >
+                    <div id="results"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script>
+        (function () {
+            "use strict";
+
+            const SETTINGS_KEY = "dracjSettings";
+            const defaults = {
+                autoplay: true,
+                repeatMode: "off",
+                volume: 75,
+                quality: "auto",
+                theme: "dark",
+                accent: "#ff2d2d",
+                compactView: false,
+                showThumbnails: true,
+                searchResults: 10,
+                duplicateHandling: "skip"
+            };
+
+            function readSettings() {
+                try {
+                    return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") };
+                } catch {
+                    return { ...defaults };
+                }
+            }
+
+            window.dracjSettings = readSettings();
+            window.getDracjSettings = () => ({ ...window.dracjSettings });
+
+            function applyAppearance(settings) {
+                const systemLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+                const useLight = settings.theme === "light" || (settings.theme === "system" && systemLight);
+                document.body.classList.toggle("light-theme", useLight);
+                document.body.classList.toggle("compact-playlists", settings.compactView);
+                document.body.classList.toggle("hide-thumbnails", !settings.showThumbnails);
+                document.documentElement.style.setProperty("--accent-color", settings.accent);
+            }
+
+            function saveSettings(nextSettings) {
+                window.dracjSettings = { ...defaults, ...nextSettings };
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(window.dracjSettings));
+                applyAppearance(window.dracjSettings);
+                window.dispatchEvent(new CustomEvent("dracj-settings-changed", {
+                    detail: { ...window.dracjSettings }
+                }));
+            }
+
+            document.addEventListener("DOMContentLoaded", function () {
+                const dropdown = document.getElementById("settingsDropdown");
+                const settingsButton = document.getElementById("settingsButton");
+                const closeButton = document.getElementById("closeSettingsButton");
+                const importDropdown = document.getElementById("importDropdown");
+                const importButton = document.getElementById("importButton");
+                const message = document.getElementById("settingsMessage");
+                const controls = {
+                    autoplay: document.getElementById("autoplaySetting"),
+                    repeatMode: document.getElementById("repeatSetting"),
+                    volume: document.getElementById("volumeSetting"),
+                    quality: document.getElementById("qualitySetting"),
+                    theme: document.getElementById("themeSetting"),
+                    accent: document.getElementById("accentSetting"),
+                    compactView: document.getElementById("compactSetting"),
+                    showThumbnails: document.getElementById("thumbnailsSetting"),
+                    searchResults: document.getElementById("resultsSetting"),
+                    duplicateHandling: document.getElementById("duplicatesSetting")
+                };
+
+                function populateControls() {
+                    const s = window.dracjSettings;
+                    for (const [name, control] of Object.entries(controls)) {
+                        control[control.type === "checkbox" ? "checked" : "value"] = s[name];
+                    }
+                    document.getElementById("volumeValue").textContent = s.volume + "%";
+                }
+
+                function closeSettings() {
+                    dropdown.hidden = true;
+                    settingsButton.setAttribute("aria-expanded", "false");
+                }
+
+                settingsButton.addEventListener("click", function () {
+                    const willOpen = dropdown.hidden;
+                    dropdown.hidden = !willOpen;
+                    settingsButton.setAttribute("aria-expanded", String(willOpen));
+                    if (willOpen && importDropdown) {
+                        importDropdown.hidden = true;
+                        importButton?.setAttribute("aria-expanded", "false");
+                    }
+                });
+
+                closeButton.addEventListener("click", closeSettings);
+
+                document.addEventListener("click", function (event) {
+                    if (!event.target.closest(".settingsControl")) closeSettings();
+                });
+
+                document.addEventListener("keydown", function (event) {
+                    if (event.key === "Escape") closeSettings();
+                });
+
+                for (const [name, control] of Object.entries(controls)) {
+                    control.addEventListener("input", function () {
+                        const value = control.type === "checkbox"
+                            ? control.checked
+                            : (name === "volume" || name === "searchResults" ? Number(control.value) : control.value);
+                        saveSettings({ ...window.dracjSettings, [name]: value });
+                        if (name === "volume") {
+                            document.getElementById("volumeValue").textContent = value + "%";
+                        }
+                    });
+                }
+
+                document.getElementById("exportDataButton").addEventListener("click", function () {
+                    const backup = {};
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        backup[key] = localStorage.getItem(key);
+                    }
+                    const blob = new Blob([JSON.stringify({ app: "DracJ", version: 1, localStorage: backup }, null, 2)], { type: "application/json" });
+                    const link = document.createElement("a");
+                    link.href = URL.createObjectURL(blob);
+                    link.download = "dracj-playlists-backup.json";
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                    message.textContent = "Backup exported.";
+                });
+
+                const backupInput = document.getElementById("backupFileInput");
+                document.getElementById("importDataButton").addEventListener("click", () => backupInput.click());
+                backupInput.addEventListener("change", async function () {
+                    const file = backupInput.files[0];
+                    if (!file) return;
+                    try {
+                        const backup = JSON.parse(await file.text());
+                        if (!backup.localStorage || typeof backup.localStorage !== "object") throw new Error();
+                        for (const [key, value] of Object.entries(backup.localStorage)) {
+                            if (typeof value === "string") localStorage.setItem(key, value);
+                        }
+                        message.textContent = "Backup restored. Reloading...";
+                        setTimeout(() => location.reload(), 700);
+                    } catch {
+                        message.textContent = "That file is not a valid DracJ backup.";
+                        message.style.color = "#ff7373";
+                    } finally {
+                        backupInput.value = "";
+                    }
+                });
+
+                document.getElementById("deleteDataButton").addEventListener("click", function () {
+                    if (!confirm("Delete every playlist and all DracJ settings stored on this device? This cannot be undone.")) return;
+                    localStorage.clear();
+                    location.reload();
+                });
+
+                window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", function () {
+                    if (window.dracjSettings.theme === "system") applyAppearance(window.dracjSettings);
+                });
+
+                populateControls();
+                applyAppearance(window.dracjSettings);
+            });
+
+            /* Ensure existing /api/search requests use the chosen result count. */
+            const nativeFetch = window.fetch.bind(window);
+            window.fetch = function (input, init) {
+                try {
+                    const raw = typeof input === "string" ? input : input.url;
+                    const url = new URL(raw, location.href);
+                    if (url.pathname.endsWith("/api/search")) {
+                        url.searchParams.set("maxResults", String(window.dracjSettings.searchResults));
+                        input = typeof input === "string" ? url.toString() : new Request(url, input);
+                    }
+                } catch { /* Leave unrelated requests unchanged. */ }
+                return nativeFetch(input, init);
+            };
+        }());
+    </script>
+    <script src="app.js?v=20261017-4"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
