@@ -7,6 +7,83 @@ let shuffleOrder = [];
 let pendingVolumeRestore = null;
 let pendingMuteRestore = false;
 let importReviewState = null;
+let playbackSessionId = 0;
+let countedPlaybackSessionId = 0;
+
+const USER_ACTIVITY_KEY = "dracjUserActivity";
+const USER_ID_KEY = "dracjUserId";
+let userActivity = {
+    userId: "",
+    user: "",
+    madePlaylist: false,
+    songsListened: 0
+};
+
+function loadUserActivity() {
+    let userId = localStorage.getItem(USER_ID_KEY);
+    if (!userId) {
+        userId = crypto.randomUUID();
+        localStorage.setItem(USER_ID_KEY, userId);
+    }
+
+    try {
+        const saved = JSON.parse(localStorage.getItem(USER_ACTIVITY_KEY) || "{}");
+        userActivity = {
+            ...userActivity,
+            userId,
+            ...saved,
+            madePlaylist: saved.madePlaylist === true,
+            songsListened: Number.isFinite(Number(saved.songsListened))
+                ? Math.max(0, Math.floor(Number(saved.songsListened)))
+                : 0
+        };
+    } catch {
+        // Keep the defaults if older or invalid local data is present.
+    }
+}
+
+function saveUserActivity() {
+    localStorage.setItem(USER_ACTIVITY_KEY, JSON.stringify(userActivity));
+    window.dispatchEvent(new Event("dracj-user-activity-changed"));
+}
+
+async function sendAnalyticsEvent(event) {
+    try {
+        const response = await fetch("/api/analytics/event", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: userActivity.userId, event })
+        });
+        const data = await response.json();
+        if (data.summary) {
+            window.dispatchEvent(new CustomEvent("dracj-analytics-updated", {
+                detail: data.summary
+            }));
+        }
+    } catch {
+        // Analytics must not interrupt playback or playlist actions.
+    }
+}
+
+function recordPlaylistCreated() {
+    userActivity.madePlaylist = true;
+    saveUserActivity();
+    sendAnalyticsEvent("playlist-created");
+}
+
+function recordSongListened() {
+    if (countedPlaybackSessionId === playbackSessionId) {
+        return;
+    }
+
+    countedPlaybackSessionId = playbackSessionId;
+    userActivity.songsListened += 1;
+    saveUserActivity();
+    sendAnalyticsEvent("song-listened");
+}
+
+loadUserActivity();
+sendAnalyticsEvent("session");
 
 
 /* ============================================================
@@ -90,6 +167,8 @@ function loadVideoPreservingVolume(videoId) {
         ? player.isMuted()
         : false;
 
+    playbackSessionId += 1;
+
     player.loadVideoById(videoId);
 }
 
@@ -151,6 +230,7 @@ window.onYouTubeIframeAPIReady = function () {
 function onPlayerStateChange(event) {
     if (event.data === YT.PlayerState.PLAYING) {
         restorePendingVolume();
+        recordSongListened();
     }
 
     if (event.data === YT.PlayerState.ENDED) {
@@ -261,7 +341,7 @@ async function handleSearch(event) {
 
             resultsDiv.innerHTML = `
                 <p class="empty-state">
-                    Search failed. Check API key.
+                    Search is unavailable right now. Make sure the DracJ server is running with <code>npm start</code>.
                 </p>
             `;
 
@@ -277,7 +357,7 @@ async function handleSearch(event) {
 
         resultsDiv.innerHTML = `
             <p class="empty-state">
-                Network error.
+                DracJ could not reach the search service. Start the app with <code>npm start</code> and try again.
             </p>
         `;
     }
@@ -386,6 +466,7 @@ function createPlaylist(name) {
     if (!playlists[trimmedName]) {
         playlists[trimmedName] = [];
         currentPlaylist = trimmedName;
+        recordPlaylistCreated();
 
         savePlaylists();
         renderPlaylistSelector();
@@ -736,7 +817,12 @@ function renderPlaylist() {
     const playlistElement =
         document.getElementById("playlist");
 
+    const playlistActions =
+        document.getElementById("playlistActions");
+
     playlistElement.innerHTML = "";
+
+    playlistActions.innerHTML = "";
 
     const activePlaylist =
         playlists[currentPlaylist] || [];
@@ -798,7 +884,7 @@ function renderPlaylist() {
         shuffleButton
     );
 
-    playlistElement.appendChild(
+    playlistActions.appendChild(
         playlistButtonsContainer
     );
 
@@ -853,7 +939,10 @@ function renderPlaylist() {
             const playButton =
                 document.createElement("button");
 
-            playButton.textContent = "Play";
+            playButton.className = "icon-button play-track-button";
+            playButton.textContent = "▶";
+            playButton.title = "Play song";
+            playButton.setAttribute("aria-label", `Play ${item.title}`);
 
             /*
               Pass the playlist index so autoplay knows which
@@ -870,9 +959,10 @@ function renderPlaylist() {
             const removeButton =
                 document.createElement("button");
 
-            removeButton.textContent = "Remove";
-            removeButton.className =
-                "secondary-btn";
+            removeButton.textContent = "🗑";
+            removeButton.className = "icon-button remove-track-button";
+            removeButton.title = "Remove song";
+            removeButton.setAttribute("aria-label", `Remove ${item.title}`);
 
             removeButton.addEventListener(
                 "click",
@@ -1400,6 +1490,7 @@ function finishImportedPlaylist(data) {
             thumbnail: item.thumbnail
         }));
         currentPlaylist = playlistName;
+        recordPlaylistCreated();
 
         savePlaylists();
         renderPlaylistSelector();
@@ -1705,8 +1796,14 @@ function saveImportReview() {
             });
 
         acceptedByPlaylist.forEach((items, playlistName) => {
+            const playlistWasCreated = !playlists[playlistName];
+
             if (!playlists[playlistName]) {
                 playlists[playlistName] = [];
+            }
+
+            if (playlistWasCreated) {
+                recordPlaylistCreated();
             }
 
             items.forEach((item) => {

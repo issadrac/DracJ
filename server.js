@@ -16,6 +16,102 @@ const TRACK_CACHE_FILE = path.join(__dirname, "youtube-track-cache.json");
 const MATCH_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const FAILED_MATCH_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const trackCache = loadTrackCache();
+const ANALYTICS_FILE = path.join(__dirname, "dracj-analytics.json");
+const ANALYTICS_CSV_FILE = path.join(__dirname, "dracj-analytics.csv");
+const analytics = loadAnalytics();
+
+function loadAnalytics() {
+    try {
+        const saved = JSON.parse(fs.readFileSync(ANALYTICS_FILE, "utf8"));
+        return saved && typeof saved === "object" && saved.users
+            ? saved
+            : { users: {} };
+    } catch {
+        return { users: {} };
+    }
+}
+
+function saveAnalytics() {
+    fs.writeFileSync(ANALYTICS_FILE, JSON.stringify(analytics, null, 2));
+    saveAnalyticsCsv();
+}
+
+function csvValue(value) {
+    const text = String(value ?? "");
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function getAnalyticsCsv() {
+    const headers = [
+        "userId",
+        "firstSeen",
+        "lastSeen",
+        "madePlaylist",
+        "songsListened",
+        "engaged"
+    ];
+    const rows = Object.values(analytics.users).map((user) => [
+        user.userId,
+        user.firstSeen,
+        user.lastSeen,
+        user.madePlaylist,
+        user.songsListened,
+        user.madePlaylist || user.songsListened > 0
+    ]);
+
+    return [headers, ...rows].map((row) => row.map(csvValue).join(",")).join("\r\n") + "\r\n";
+}
+
+function saveAnalyticsCsv() {
+    fs.writeFileSync(ANALYTICS_CSV_FILE, getAnalyticsCsv());
+}
+
+saveAnalyticsCsv();
+
+function getAnalyticsSummary() {
+    const users = Object.values(analytics.users);
+    const engagedUsers = users.filter((user) => user.madePlaylist || user.songsListened > 0);
+    const totalSongsListened = users.reduce((total, user) => total + user.songsListened, 0);
+
+    return {
+        totalUsers: users.length,
+        engagedUsers: engagedUsers.length,
+        totalSongsListened,
+        averageSongsListened: users.length
+            ? Number((totalSongsListened / users.length).toFixed(1))
+            : 0
+    };
+}
+
+app.get("/api/analytics", (req, res) => {
+    res.json(getAnalyticsSummary());
+});
+
+app.post("/api/analytics/event", (req, res) => {
+    const userId = typeof req.body?.userId === "string"
+        ? req.body.userId.trim()
+        : "";
+    const event = req.body?.event;
+
+    if (!userId || userId.length > 100 || !["session", "playlist-created", "song-listened"].includes(event)) {
+        return res.status(400).json({ error: "A valid user ID and analytics event are required." });
+    }
+
+    const user = analytics.users[userId] || {
+        userId,
+        firstSeen: new Date().toISOString(),
+        madePlaylist: false,
+        songsListened: 0
+    };
+
+    user.lastSeen = new Date().toISOString();
+    if (event === "playlist-created") user.madePlaylist = true;
+    if (event === "song-listened") user.songsListened += 1;
+    analytics.users[userId] = user;
+    saveAnalytics();
+
+    res.json({ ok: true, summary: getAnalyticsSummary() });
+});
 
 // This is your new "Proxy" route
 app.get("/api/search", async (req, res) => {
