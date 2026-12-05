@@ -19,10 +19,18 @@ let userActivity = {
     songsListened: 0
 };
 
+function createUserId() {
+    if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
+        return globalThis.crypto.randomUUID();
+    }
+
+    return `user-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 function loadUserActivity() {
     let userId = localStorage.getItem(USER_ID_KEY);
     if (!userId) {
-        userId = crypto.randomUUID();
+        userId = createUserId();
         localStorage.setItem(USER_ID_KEY, userId);
     }
 
@@ -30,8 +38,8 @@ function loadUserActivity() {
         const saved = JSON.parse(localStorage.getItem(USER_ACTIVITY_KEY) || "{}");
         userActivity = {
             ...userActivity,
-            userId,
             ...saved,
+            userId,
             madePlaylist: saved.madePlaylist === true,
             songsListened: Number.isFinite(Number(saved.songsListened))
                 ? Math.max(0, Math.floor(Number(saved.songsListened)))
